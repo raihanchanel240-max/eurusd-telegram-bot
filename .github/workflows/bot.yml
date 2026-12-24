@@ -69,7 +69,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
-      - run: pip install requests pandas ta
+      - run: pip install requests pandas ta websocket-client
       - run: python bot.py
 
   afternoon:
@@ -86,7 +86,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
-      - run: pip install requests pandas ta
+      - run: pip install requests pandas ta websocket-client
       - run: python bot.py
 
   night:
@@ -103,5 +103,5 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
-      - run: pip install requests pandas ta
+      - run: pip install requests pandas ta websocket-client
       - run: python bot.py
