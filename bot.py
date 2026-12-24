@@ -137,9 +137,18 @@ while datetime.now(TZ) < session_end:
 
             minute = tick_dt.replace(second=0, microsecond=0)
             bar = current_bars.get(symbol)
-            if bar is None or bar["minute"] != minute:
+            if bar is None:
                 current_bars[symbol] = {"minute": minute, "open": price, "high": price, "low": price, "close": price}
                 bar = current_bars[symbol]
+            elif minute > bar["minute"]:
+                # The previous live minute is now complete; add its close to indicator history.
+                history[symbol].append(bar["close"])
+                history[symbol] = history[symbol][-100:]
+                current_bars[symbol] = {"minute": minute, "open": price, "high": price, "low": price, "close": price}
+                bar = current_bars[symbol]
+            elif minute < bar["minute"]:
+                # Ignore out-of-order ticks from an older minute.
+                continue
             else:
                 bar["high"] = max(bar["high"], price)
                 bar["low"] = min(bar["low"], price)
@@ -187,17 +196,9 @@ while datetime.now(TZ) < session_end:
                 last_sent[symbol] = tick_dt
                 print(f"{symbol}: provisional {direction} sent for {entry_time:%H:%M:%S}")
 
-            # At each new minute, add the previous live minute close to history.
-            # The latest bar is retained separately; history is updated on the next tick.
             if time.monotonic() - last_status >= 60:
                 print(f"Live ticks active: {symbol} {price} at {tick_dt:%H:%M:%S}")
                 last_status = time.monotonic()
-
-            # Update historical closes once a new minute has started.
-            for pair, live_bar in list(current_bars.items()):
-                if pair == symbol and live_bar["minute"] < minute:
-                    history[pair].append(live_bar["close"])
-                    history[pair] = history[pair][-100:]
 
     except Exception as exc:
         print(f"WebSocket connection error: {exc}. Reconnecting in 5 seconds.")
