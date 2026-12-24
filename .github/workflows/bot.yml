@@ -19,8 +19,25 @@ on:
           - afternoon
           - night
           - test
+          - feed-test
 
 jobs:
+  live-feed-test:
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.session == 'feed-test' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install websocket-client requests
+      - name: Test real-time price stream
+        env:
+          TWELVE_DATA_API_KEY: ${{ secrets.TWELVE_DATA_API_KEY }}
+          BOT_TOKEN: ${{ secrets.BOT_TOKEN }}
+          CHAT_ID: ${{ secrets.CHAT_ID }}
+        run: python ws_test.py
+
   telegram-test:
     if: ${{ github.event_name == 'workflow_dispatch' && inputs.session == 'test' }}
     runs-on: ubuntu-latest
