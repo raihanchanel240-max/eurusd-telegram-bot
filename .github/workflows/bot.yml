@@ -1,29 +1,72 @@
-name: EURUSD Signal Bot
+name: REAL Forex Signal Bot
 
 on:
   schedule:
-    - cron: "*/5 * * * *"
+    - cron: "0 7 * * *"
+      timezone: "Asia/Dhaka"
+    - cron: "0 14 * * *"
+      timezone: "Asia/Dhaka"
+    - cron: "0 19 * * *"
+      timezone: "Asia/Dhaka"
   workflow_dispatch:
+    inputs:
+      session:
+        description: "কোন সেশন চালাবেন"
+        required: true
+        type: choice
+        options:
+          - morning
+          - afternoon
+          - night
 
 jobs:
-  run-bot:
+  morning:
+    if: ${{ (github.event_name == 'schedule' && github.event.schedule == '0 7 * * *') || (github.event_name == 'workflow_dispatch' && inputs.session == 'morning') }}
     runs-on: ubuntu-latest
-
+    timeout-minutes: 300
+    env:
+      SESSION: morning
+      TWELVE_DATA_API_KEY: ${{ secrets.TWELVE_DATA_API_KEY }}
+      BOT_TOKEN: ${{ secrets.BOT_TOKEN }}
+      CHAT_ID: ${{ secrets.CHAT_ID }}
     steps:
-      - name: Get code
-        uses: actions/checkout@v4
-
-      - name: Setup Python
-        uses: actions/setup-python@v5
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
+      - run: pip install requests pandas ta
+      - run: python bot.py
 
-      - name: Install packages
-        run: pip install requests pandas ta
+  afternoon:
+    if: ${{ (github.event_name == 'schedule' && github.event.schedule == '0 14 * * *') || (github.event_name == 'workflow_dispatch' && inputs.session == 'afternoon') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    env:
+      SESSION: afternoon
+      TWELVE_DATA_API_KEY: ${{ secrets.TWELVE_DATA_API_KEY }}
+      BOT_TOKEN: ${{ secrets.BOT_TOKEN }}
+      CHAT_ID: ${{ secrets.CHAT_ID }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install requests pandas ta
+      - run: python bot.py
 
-      - name: Run bot
-        env:
-          TWELVE_DATA_API_KEY: ${{ secrets.TWELVE_DATA_API_KEY }}
-          BOT_TOKEN: ${{ secrets.BOT_TOKEN }}
-          CHAT_ID: ${{ secrets.CHAT_ID }}
-        run: python bot.py
+  night:
+    if: ${{ (github.event_name == 'schedule' && github.event.schedule == '0 19 * * *') || (github.event_name == 'workflow_dispatch' && inputs.session == 'night') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 210
+    env:
+      SESSION: night
+      TWELVE_DATA_API_KEY: ${{ secrets.TWELVE_DATA_API_KEY }}
+      BOT_TOKEN: ${{ secrets.BOT_TOKEN }}
+      CHAT_ID: ${{ secrets.CHAT_ID }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install requests pandas ta
+      - run: python bot.py
