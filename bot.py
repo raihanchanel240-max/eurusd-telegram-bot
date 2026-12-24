@@ -21,7 +21,8 @@ SESSIONS = {
     "night": (19, 0, 22, 0),
 }
 SYMBOLS = ["EUR/USD", "GBP/USD"]
-POLL_SECONDS = 120
+POLL_SECONDS = 30
+MAX_CANDLE_AGE_SECONDS = 90
 COOLDOWN_MINUTES = 8
 
 if SESSION not in SESSIONS:
@@ -42,6 +43,7 @@ if now < session_start:
     time.sleep(wait_seconds)
 
 last_sent = {}
+last_signal_candle = {}
 
 def get_signal(symbol):
     url = "https://api.twelvedata.com/time_series"
@@ -72,6 +74,17 @@ def get_signal(symbol):
 
     latest = df.iloc[-1]
     previous = df.iloc[-2]
+
+    candle_dt = datetime.strptime(
+        str(latest["datetime"]), "%Y-%m-%d %H:%M:%S"
+    ).replace(tzinfo=TZ)
+    candle_age = (datetime.now(TZ) - candle_dt).total_seconds()
+    if candle_age < 0 or candle_age > MAX_CANDLE_AGE_SECONDS:
+        print(
+            f"{symbol}: পুরোনো candle বাদ — "
+            f"candle={candle_dt:%H:%M:%S}, age={candle_age:.0f}s"
+        )
+        return None
 
     price = float(latest["close"])
     ema9 = float(latest["EMA9"])
@@ -113,7 +126,7 @@ def send_telegram(message):
 print(f"Forex signal monitor started: {SESSION}")
 print(f"Bangladesh session ends at {session_end:%I:%M %p}")
 print(f"Watching: {', '.join(SYMBOLS)}")
-print("Polling every 2 minutes. Telegram receives CALL/PUT only.")
+print("Polling every 30 seconds. Stale candles are rejected; Telegram receives CALL/PUT only.")
 
 while datetime.now(TZ) < session_end:
     cycle_start = time.monotonic()
@@ -127,6 +140,11 @@ while datetime.now(TZ) < session_end:
                 continue
 
             direction = result["direction"]
+            candle_key = result["candle_time"]
+            if last_signal_candle.get(symbol) == candle_key:
+                print(f"{symbol}: এই candle-এ আগেই পরীক্ষা হয়েছে; duplicate বাদ।")
+                continue
+            last_signal_candle[symbol] = candle_key
             print(
                 f"{now:%Y-%m-%d %I:%M:%S %p} | {symbol} | "
                 f"Price={result['price']} RSI={result['rsi']:.2f} "
